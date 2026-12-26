@@ -1,11 +1,13 @@
+const VER=5; // shown in settings; keep in step with VERSION in sw.js
 'use strict';
 const App={w:0,h:0,rot:false,set:{sound:true,music:true,speed:1},
  store(k,v){try{localStorage.setItem('retrotour.'+k,JSON.stringify(v));return true}catch(e){return false}},load(k){try{return JSON.parse(localStorage.getItem('retrotour.'+k))}catch(e){return null}},
  save(){if(Career.S&&!this.store('save',Career.S))UI.toast('Could not save. Storage is full or blocked.')},
  toLocal(x,y){return this.rot?{x:y,y:this.w2-x}:{x,y}},
  layout(){const W=innerWidth,a=this.root;let H=innerHeight;
-  // Installed iPhone apps can report a height that stops short of the screen edge; 100vh is the true one there.
-  if(navigator.standalone||matchMedia('(display-mode: standalone),(display-mode: fullscreen)').matches){const v=this.vh.offsetHeight;if(v>H&&v-H<130)H=v}document.body.style.bottom='auto';document.body.style.height=H+'px';
+  // Installed iPhone apps held upright report a height (innerHeight and 100vh) that is short by the status bar. screen.height is the real one.
+  const de=document.documentElement;let tall=false;if(H>W&&(navigator.standalone||matchMedia('(display-mode: standalone),(display-mode: fullscreen)').matches)){const v=Math.max(screen.width,screen.height);if(Math.abs(Math.min(screen.width,screen.height)-W)<2&&v>H&&v-H<130){H=v;tall=true}}
+  de.classList.toggle('tall',tall);de.style.height=document.body.style.height=tall?H+'px':'';
   this.rot=H>W*1.02;this.w=this.rot?H:W;this.h=this.rot?W:H;this.w2=W;a.style.width=this.w+'px';a.style.height=this.h+'px';a.style.transform=this.rot?`translateX(${W}px) rotate(90deg)`:'none';
   const cs=getComputedStyle(this.probe),I=k=>parseFloat(cs[k])||0,p=this.rot?[I('paddingTop'),I('paddingBottom'),I('paddingLeft')]:[I('paddingLeft'),I('paddingRight'),I('paddingBottom')];const r=document.documentElement.style;r.setProperty('--sl',p[0]+'px');r.setProperty('--sr',p[1]+'px');r.setProperty('--sb',p[2]+'px');
   r.fontSize=clamp(Math.min(this.h/390,this.w/760)*16,10,34)+'px';const dpr=Math.min(devicePixelRatio||1,3),k=Math.max(1,Math.round(this.h*dpr/232));Golf.v.size(Math.ceil(this.w*dpr/k),Math.ceil(this.h*dpr/k))},
@@ -16,9 +18,11 @@ const App={w:0,h:0,rot:false,set:{sound:true,music:true,speed:1},
   const end=e=>{if(!d||e.pointerId!==d.id)return;const q=d;d=null;if(!q.on)return;mute=performance.now()+350;if(performance.now()-q.lt>80)return;let v=clamp(q.v,-3,3),pos=q.b.scrollTop,l=performance.now();const go=()=>{const n=performance.now(),dt=Math.min(40,n-l);l=n;pos+=v*dt;q.b.scrollTop=pos;v*=Math.pow(.996,dt);if(Math.abs(v)>.03&&q.b.isConnected)raf=requestAnimationFrame(go)};go()};
   addEventListener('pointerup',end,true);addEventListener('pointercancel',end,true);
   addEventListener('click',e=>{if(performance.now()<mute){mute=0;e.stopPropagation();e.preventDefault()}},true)},
- start(){this.root=document.getElementById('app');this.probe=document.createElement('div');this.probe.style.cssText='position:absolute;visibility:hidden;padding:env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left)';document.body.append(this.probe);this.vh=document.createElement('div');this.vh.style.cssText='position:absolute;visibility:hidden;pointer-events:none;width:1px;height:100vh;top:0';document.body.append(this.vh);this.scroller();
+ start(){this.root=document.getElementById('app');this.probe=document.createElement('div');this.probe.style.cssText='position:absolute;visibility:hidden;padding:env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left)';document.body.append(this.probe);this.scroller();
   Object.assign(this.set,this.load('set')||{});Golf.init(document.getElementById('game'));Golf.opt.speed=this.set.speed;Snd.on=this.set.sound;Snd.music=this.set.music;UI.init();this.layout();
   for(const e of['resize','orientationchange'])addEventListener(e,()=>{this.layout();setTimeout(()=>this.layout(),350)});
+  // iOS can fill in the notch margins and final size a moment after launch.
+  if(window.ResizeObserver)new ResizeObserver(()=>this.layout()).observe(this.probe,{box:'border-box'});for(const t of[300,1200])setTimeout(()=>this.layout(),t);addEventListener('scroll',()=>{if(scrollY||scrollX)scrollTo(0,0)});
   for(const e of['pointerdown','pointerup','touchend'])document.addEventListener(e,()=>Snd.init(),{passive:true});
   document.addEventListener('gesturestart',e=>e.preventDefault());document.addEventListener('dblclick',e=>e.preventDefault());document.addEventListener('contextmenu',e=>e.preventDefault());
   addEventListener('pagehide',()=>this.save());document.addEventListener('visibilitychange',()=>{if(document.hidden)this.save();else this.last=0});

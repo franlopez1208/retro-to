@@ -3,7 +3,8 @@
 :root{--ink:#241a22;--pap:#f3e6c0;--pap2:#e6d3a0;--pap3:#c9ae72;--grn:#12352b;--grn2:#1b4a3a;--grn3:#2c6b50;--red:#d8452e;--red2:#96281a;--gold:#f7c948;--gold2:#b97a16;--sky:#3a8fc4;--sky2:#1f5a86;--sl:0px;--sr:0px;--sb:0px}
 *{box-sizing:border-box;margin:0;padding:0;-webkit-tap-highlight-color:transparent;-webkit-touch-callout:none;-webkit-user-select:none;user-select:none}
 html,body{height:100%;overflow:hidden;background:#0b211b;overscroll-behavior:none;position:fixed;inset:0;touch-action:none}
-#app{position:absolute;overflow:hidden;font:400 1rem/1.15 B,monospace;color:var(--ink);background:var(--grn);transform-origin:0 0}
+html.tall,html.tall body{position:static;overflow:visible}
+#app{position:absolute;top:0;left:0;overflow:hidden;font:400 1rem/1.15 B,monospace;color:var(--ink);background:var(--grn);transform-origin:0 0}
 canvas,img{image-rendering:pixelated;image-rendering:crisp-edges;image-rendering:pixelated}
 #game{position:absolute;inset:0;width:100%;height:100%;touch-action:none;display:block}
 #hud,#ui,#toast{position:absolute;inset:0;pointer-events:none}
