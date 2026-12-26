@@ -54,7 +54,7 @@ const Golf={
   this.o=o;const w=this.w;this.eff=o.eff;this.gear=o.gear||{};this.mods=Object.assign({zone:1,spd:1,wob:0,dist:0,sway:1},o.mods);this.press=o.press||0;this.wind=o.wind;this.look=o.look;
   this.ball={x:o.x,y:o.y,z:0};this.lie=o.lie===undefined?w.mat(o.x,o.y):o.lie;if(this.lie===M.WATER)this.lie=M.ROUGH;w.focus(o.x,o.y);
   this.dist=hyp(w.pin.x-o.x,w.pin.y-o.y);this.putt=this.lie===M.GREEN||(this.lie===M.FRINGE&&this.dist<14);this.holeR=.125+this.eff.put*.0003+(this.gear.putter||0)*.004;
-  this.allClubs=this.clubs(this.eff,this.gear);this.res=null;this.trail=[];this.t=0;this.msg=null;this.golf={b:0,f:0};this.shake=0;this.freeze=0;this.parts=[];this.hint=null;this.drag=null;this.locked=false;this.puttD=null;
+  this.allClubs=this.clubs(this.eff,this.gear);this.res=null;this.trail=[];this.t=0;this.msg=null;this.golf={b:0,f:0,top:1,down:0};this.tips=[];this.shake=0;this.freeze=0;this.parts=[];this.hint=null;this.drag=null;this.locked=false;this.puttD=null;
   if(this.putt){this.dir=Math.atan2(w.pin.x-o.x,w.pin.y-o.y);this.baseDir=this.dir;this.pmax=Math.max(4,this.dist*1.85+1.2);const s=this.solvePutt();this.read=s;this.club={id:'P',n:'PUTTER',kind:'putt',max:this.pmax};
    const c=o.caddie||{wrong:.4,sd:.5};const bad=o.practice?false:chance(c.wrong);const e=bad?pick([-1,1])*rnd(.7,1.4):gauss(0,c.sd*.35);this.cad={bad,dir:this.baseDir+s.off+(bad?s.off*e+gauss(0,.02):s.off*e),D:s.D*(1+(bad?e*.14:gauss(0,c.sd*.06)))};
   }else{const max=Math.max(...this.usable().map(c=>this.maxOf(c)));let gx=w.pin.x,gy=w.pin.y,pin=true;if(this.dist>max*1.02){pin=false;const L=w.H.fw;if(o.x===0&&o.y===0&&L.length){let best=null,bd=1e9;for(let i=0;i<L.length;i++)for(let t=0;t<1;t+=.1){const b=L[Math.min(i+1,L.length-1)],x=lerp(L[i][0],b[0],t),y=lerp(L[i][1],b[1],t),d=Math.abs(hyp(x,y)-max*.95);if(d<bd){bd=d;best=[x,y]}}[gx,gy]=best;const dd=hyp(gx,gy);if(dd>max){gx*=max/dd;gy*=max/dd}}
@@ -82,10 +82,10 @@ const Golf={
   if(this.st==='acc'){const u=Math.max(0,(ms-this.t1)/1000-.05)*s,Td=.52+.26*this.pw;const q=u/Td;return q<=1?this.pw*(1-Math.pow(q,1.12)):-this.pw*1.12*(q-1)}return 0},
  press0(ms){ // main button / tap
   if(this.st==='aim'){this.st='power';this.t0=ms;this.pw=0;this.camTo=this.swingCam();this.camK=7;Snd.start();Snd.bed(.012);UI.hud(this);return}
-  if(this.st==='power'){const p=this.mpos(ms);if(ms-this.t0<140)return;if(p<.04){this.cancel();return}this.pw=clamp(p,.04,1.1);this.rising=(ms-this.t0)/1000*this.spd()<1.12;this.st='acc';this.t1=ms;Snd.lock(this.pw);this.flash=6;UI.hud(this);return}
+  if(this.st==='power'){const p=this.mpos(ms);if(ms-this.t0<140)return;if(p<.04){this.cancel();return}this.pw=clamp(p,.04,1.1);this.rising=(ms-this.t0)/1000*this.spd()<1.12;this.st='acc';this.t1=ms;this.golf.top=Math.max(.06,this.golf.b);Snd.lock(this.pw);this.flash=6;UI.hud(this);return}
   if(this.st==='acc'){const e=this.mpos(ms);if(ms-this.t1<130)return;this.strike(e);return}
   if(this.st==='fly'){this.ff=true}},
- cancel(){this.st='aim';this.golf.b=0;this.recam();this.hint='SWING RESET';this.hintT=1.4;UI.hud(this)},
+ cancel(){this.st='aim';this.golf.down=0;this.golf.b=0;this.recam();this.hint='SWING RESET';this.hintT=1.4;UI.hud(this)},
  strike(e){const z=this.zone(),a=Math.abs(e),c=this.club;let n=0,q;if(a<=z){q=1-a/z*.05;this.grade=a<z*.45?'PURE!':'PERFECT!'}else{n=clamp((a-z)/(.23-z),0,1);q=.9-n*.9;this.grade=n<.25?(e>0?'SLIGHT DRAW':'SLIGHT FADE'):n<.62?(e>0?'HOOK!':'SLICE!'):(e>0?'SNAP HOOK!':'BIG SLICE!')}
   this.e=e;this.q=q;const wob=this.wobble();const b=this.ball,D=hyp(this.aim.x-b.x,this.aim.y-b.y),mx=this.maxOf(c);let carry=mx*this.pw*(1-.17*n)*(1+gauss(0,this.mods.dist));if(this.lie===M.SAND||c.id==='CH'||c.id==='PT')carry*=1-(n>0?(e>0?.22:-.16)*n:0);const sg=e>0?-1:1;const lat=carry*(a<=z?sg*a/z*.004:sg*(.012+.25*Math.pow(n,1.15)))*c.cf+gauss(0,carry*.006*(1-this.eff.acc/140));
   const base=this.shotBase(this.aim.x,this.aim.y);this.res=this.simShot({...base,dir:base.dir+wob,carry,lat,spin:base.spin*(this.grade==='PURE!'?1.12:1),real:true});this.carry=carry;
@@ -122,13 +122,13 @@ const Golf={
   if(this.t%7<dt&&this.st==='aim')Snd.bird();
   if(this.st==='intro'){this.introT=Math.min(1,this.introT+dt/(this.putt?1.4:2.6));const k=this.introT,e=k*k*(3-2*k),A=this.camFrom,B=this.camTo;for(const q of['x','y','z','yaw','p'])c[q]=lerp(A[q],B[q],e);return}
   if(this.st==='power'){const u=(now-this.t0)/1000*this.spd(),p=this.mpos(now);if(p<=0&&u>1.12){this.cancel();return}const bk=clamp(p/1.02,0,1);this.golf.b=bk;const seg=Math.floor(p*10);if(seg!==this.seg&&u<1.12){this.seg=seg;Snd.tick(p)}}
-  if(this.st==='acc'){const p=this.mpos(now);this.golf.b=clamp(p/Math.max(.5,this.pw),0,1)*Math.min(1,this.pw+.15);if(p<-.23){this.strike(-.23);return}}
+  if(this.st==='acc'){const p=this.mpos(now);this.golf.down=1;this.golf.b=this.golf.top*clamp(p/Math.max(.05,this.pw),0,1);if(p<-.23){this.strike(-.23);return}}
   if(this.st==='pstroke')this.golf.b=this.ppos(now);
   if(this.st==='hit'){this.st='fly';this.pi=0;this.evi=0;this.flyT=0;if(!this.putt)Snd.bed(.05+.05*this.press)}
   if(this.st==='fly')this.fly(dt);
   if(this.st==='done'){this.doneT-=dt;if(this.doneT<=0){this.st='idle';const cb=this.o.done,r=this.out;UI.hud(this);cb&&cb(r)}}
   this.camera(dt)},
- fly(dt){const R=this.res,P=R.P,n=P.length/3;this.flyT+=dt;const f=this.golf;f.b=0;f.f=Math.min(1,f.f+dt*(this.putt?3:2.8));
+ fly(dt){const R=this.res,P=R.P,n=P.length/3;this.flyT+=dt;const f=this.golf;f.b=0;f.down=0;{const m=this.putt?clamp(this.pw*1.1,.25,1):clamp(.42+this.pw*.62,.5,1);f.f=Math.min(m,f.f+dt*(this.putt?2.6:3.1*(1.12-f.f/m*.75)))}
   let sp=1;const pin=this.w.pin,b=this.ball;const dH=hyp(b.x-pin.x,b.y-pin.y);if(this.ff)sp=3;else if(!this.putt&&dH<4&&b.z<1&&this.pi>30)sp=.55;else if(this.putt)sp=dH<1.4?.8:1.15;
   this.pi=Math.min(n-1,this.pi+dt*60*sp);const i=Math.floor(this.pi),t=this.pi-i,j=Math.min(n-1,i+1);b.x=lerp(P[i*3],P[j*3],t);b.y=lerp(P[i*3+1],P[j*3+1],t);b.z=lerp(P[i*3+2],P[j*3+2],t);
   this.trail.push([b.x,b.y,b.z]);if(this.trail.length>22)this.trail.shift();
@@ -158,8 +158,8 @@ const Golf={
   if(pp){const r=Math.max(1.6,pp.s*.13);const cv=c;cv.fillStyle='#0d1f14';this.oval(c,pp.x,pp.y,r,Math.max(1,r*.55));
    ex.push({z:pp.z,draw:c=>{const h=Math.max(13,Math.min(pp.s*2.6,this.putt?44:90)),x=Math.round(pp.x),y=Math.round(pp.y);c.fillStyle='#f6f1e4';c.fillRect(x,y-h,pp.s>9?2:1,h);const fw=Math.max(6,h*.36),fh=Math.max(4,h*.24),wd=Math.sin(this.wind.a-cam.yaw)>=0?1:-1;for(let i=0;i<fw;i++){const o=Math.round(Math.sin(this.t*7-i*.6)*Math.min(1.5,i*.2)),hh=Math.max(1,Math.round(fh*(1-i/fw*.55)));c.fillStyle=i%5<3?'#e4573d':'#c9432c';c.fillRect(x+(wd>0?i+(pp.s>9?2:1):-i-1),Math.round(y-h+o),1,hh)}}})}
   const gp=v.proj(this.o.x,this.o.y,0);
-  if(gp&&swinging&&gp.z>1)ex.push({z:gp.z-.01,draw:c=>{const h=Math.round(clamp(gp.s*(this.putt?1.9:2.9),26,this.putt?58:64));const wood=this.club.kind==='wood';const pose={b:this.golf.b,f:this.golf.f,putt:this.putt,wood};const pw=Math.ceil(h*2),ph=Math.ceil(h*1.55);if(!this._px||this._px.w!==pw||this._px.h!==ph){this._px=new Px(pw,ph);this._cc=document.createElement('canvas');this._cc.width=pw;this._cc.height=ph;this._ci=this._cc.getContext('2d').createImageData(pw,ph)}const P=this._px;P.d.fill(0);Golfer.draw(P,h*.9,h*1.5,h,this.look,pose);P.outline();new Uint32Array(this._ci.data.buffer).set(P.d);this._cc.getContext('2d').putImageData(this._ci,0,0);
-    const cl=this.putt?.51:.52;const x=Math.round(gp.x-h*(cl)),y=Math.round(gp.y+h*.02);c.fillStyle='rgba(8,24,16,.38)';this.oval(c,x+h*.12,y,h*.34,Math.max(2,h*.07));c.drawImage(this._cc,Math.round(x-h*.9),Math.round(y-h*1.5))}});
+  if(gp&&swinging&&gp.z>1)ex.push({z:gp.z-.01,draw:c=>{const h=Math.round(clamp(gp.s*(this.putt?1.9:2.9),26,this.putt?58:64));const wood=this.club.kind==='wood';const g=this.golf,pose={b:g.b,f:g.f,top:g.top,down:g.down,putt:this.putt,wood};const pw=Math.ceil(h*2.5),ph=Math.ceil(h*2.1);if(!this._px||this._px.w!==pw||this._px.h!==ph){this._px=new Px(pw,ph);this._cc=document.createElement('canvas');this._cc.width=pw;this._cc.height=ph;this._ci=this._cc.getContext('2d').createImageData(pw,ph)}const P=this._px;P.d.fill(0);const tp=Golfer.swing(P,h*1.15,h*1.9,h,this.look,pose);P.outline();new Uint32Array(this._ci.data.buffer).set(P.d);this._cc.getContext('2d').putImageData(this._ci,0,0);
+    const cl=this.putt?.51:.52;const x=Math.round(gp.x-h*(cl)),y=Math.round(gp.y+h*.02);c.fillStyle='rgba(8,24,16,.38)';this.oval(c,x+h*.12,y,h*.34,Math.max(2,h*.07));const X=Math.round(x-h*1.15),Y=Math.round(y-h*1.9);const fast=!this.putt&&(this.st==='acc'&&g.b<g.top*.8||this.st==='hit'||this.st==='fly'&&g.f<.75);if(fast){this.tips.push([X+tp[0],Y+tp[1]]);if(this.tips.length>7)this.tips.shift()}else if(this.tips.length)this.tips.shift();for(let i=1;i<this.tips.length;i++){const a=this.tips[i-1],q=this.tips[i],n=Math.ceil(hyp(q[0]-a[0],q[1]-a[1])/1.5)+1;c.fillStyle=`rgba(255,255,255,${.12+.5*i/this.tips.length})`;for(let k=0;k<n;k++)c.fillRect(Math.round(lerp(a[0],q[0],k/n)),Math.round(lerp(a[1],q[1],k/n)),i>4?2:1,i>4?2:1)}c.drawImage(this._cc,X,Y)}});
   // ball + shadow
   if(b.z>-1){const p=v.proj(b.x,b.y,b.z);if(p&&bp)ex.push({z:p.z-.02,draw:c=>{const r=clamp(p.s*.075,1.1,3.2);if(!(this.st==='done'&&this.out&&this.out.holed)){c.fillStyle='rgba(6,20,12,.45)';this.oval(c,bp.x+r*.5+b.z*bp.s*.12,bp.y+r*.35,r*1.1,Math.max(1,r*.6));
      for(let i=0;i<this.trail.length;i++){if(this.putt&&i%3)continue;const t=this.trail[i],q=v.proj(t[0],t[1],t[2]);if(!q)continue;c.fillStyle=`rgba(255,255,255,${i/this.trail.length*(this.putt?.35:.6)})`;const s=i>this.trail.length*.6?2:1;c.fillRect(Math.round(q.x-s/2),Math.round(q.y-s/2-r*.5),s,s)}

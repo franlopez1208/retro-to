@@ -99,7 +99,48 @@ const Golfer={
     if(!behind)club();
     return px;
   },
-  canvas(H,look,o={}){const p=new Px(Math.ceil(H*1.7),Math.ceil(H*1.5));this.draw(p,H*.8,H*1.46,H,look,o);p.outline();return p.canvas()}
+  // Swing and putting: a small 3D skeleton. x = toward the ball, y = up, d = toward the target.
+  swing(px,ox,oy,H,look,o={}){
+    const b=o.b||0,f=o.f||0,k=H,putt=o.putt,down=o.down,top=Math.max(.05,o.top||1),q=down?clamp(b/top,0,1):1,R=Math.PI/180,sm=t=>t*t*(3-2*t),L3=(a,c,t)=>[lerp(a[0],c[0],t),lerp(a[1],c[1],t),lerp(a[2],c[2],t)];
+    const P=v=>[ox+(v[0]+v[2]*.16)*k,oy-(v[1]*.97+v[2]*.36)*k];
+    const e=sm(clamp(f,0,1)),post=f>0;
+    // rotation of each body part (degrees, + = away from the target)
+    let hipT,shT,armT,cock;
+    if(putt){const s=post?-f:b;hipT=0;shT=s*9;armT=s*17;cock=0}
+    else if(post){const g=Math.pow(clamp(f,0,1),.8);hipT=lerp(-28,-92,g);shT=lerp(-6,-108,g);armT=lerp(0,-150,g);cock=-118*sm(clamp((f-.12)/.8,0,1))}
+    else{const tb=clamp(b,0,1);shT=94*tb;armT=142*Math.pow(tb,.95);hipT=44*tb;cock=108*sm(clamp(tb*1.15,0,1));if(down){hipT=lerp(-28,44*top,q);shT=lerp(-6,94*top,q);cock=108*sm(clamp(top*1.15,0,1))*Math.pow(q,.5)}}
+    const hold=putt?0:e;
+    const pel=L3([-.07,.5,down?lerp(.05,-.03,q):-.03*b],[.0,.53,.11],hold),neck=L3([putt?.13:.09,putt?.78:.8,-.02*b],[-.03,.86,.1],hold),head=L3([neck[0]+.065,neck[1]+.1,neck[2]],[neck[0]+.01,neck[1]+.125,neck[2]+.01],hold);
+    const turn=(c,w,t,y=0)=>[[c[0]+Math.sin(t*R)*w,c[1]+y,c[2]+Math.cos(t*R)*w],[c[0]-Math.sin(t*R)*w,c[1]+y,c[2]-Math.cos(t*R)*w]];
+    const[sL,sR]=turn([neck[0]-.01,neck[1]-.055,neck[2]],.125,shT),[hL,hR]=turn(pel,.075,hipT);
+    const fL=[0,.02,.15],fR=[lerp(-.0,.03,hold),.02+.07*hold,lerp(-.15,-.1,hold)];
+    const kL=[lerp(.05,.0,hold),.27,lerp(.13,.14,hold)],kR=[lerp(.05,.07,hold),lerp(.27,.29,hold),lerp(-.12,.0,hold)];
+    // hands and club ride tilted circles around the chest
+    const C=L3([neck[0],neck[1]-.02,neck[2]],[neck[0],neck[1]-.04,neck[2]],hold),ar=lerp(.36,.31,hold),A=(a,D,r)=>[Math.cos(a*R)*D[0]*r,Math.cos(a*R)*D[1]*r,-Math.sin(a*R)*r];
+    const hv=A(armT,putt?[.22,-.975]:[.37,-.93],ar),hn=[C[0]+hv[0],C[1]+hv[1],C[2]+hv[2]];
+    const cl=putt?.52:.57,bx=(putt?.51:.52)-hn[0],by=-hn[1],base=putt?[.6,-.8]:[.56,-.83];const cv=A(armT+cock,base,cl);let tip=[hn[0]+cv[0],hn[1]+cv[1],hn[2]+cv[2]];
+    if(!post&&!b||(b<.12||f&&f<.08)){const w=post?1-f/.08:1-b/.12,g=[.52,.012,tip[2]];tip=L3(tip,g,clamp(w,0,1))}
+    const skin=look.skin,sk2=shade(skin,-.22),sh=look.shirt,sh2=shade(sh,-.25),pt=look.pants,pt2=shade(pt,-.28),cap=look.cap,cp2=shade(cap,-.25),shoe=look.shoes||'#f5f2e9',T=Math.max(.55,k*.047);
+    const ln=(a,c,r,col,r2)=>{const u=P(a),v=P(c);px.line(u[0],u[1],v[0],v[1],r,col,r2===undefined?r:r2)},dot=(a,r,col)=>{const u=P(a);px.ell(u[0],u[1],r,r,col)};
+    const elbow=(s,h,out)=>{const m=L3(s,h,.5),d=hyp(s[0]-h[0],s[1]-h[1],s[2]-h[2]),n=Math.sqrt(Math.max(0,.0361-d*d/4));return[m[0]+n*out,m[1]-n*.85,m[2]]};
+    const D=[];const add=(z,fn)=>D.push([z,fn]);
+    const leg=(h,kn,ft,c)=>()=>{ln(h,kn,T*1.3,c,T*1.1);ln(kn,[ft[0],ft[1]+.03,ft[2]],T*1.05,c,T*.85);ln([ft[0]-.02,ft[1],ft[2]],[ft[0]+.085*(1-hold*(ft===fL?.55:.3)),ft[1]-.012-(ft===fR?.05*hold:0),ft[2]+(ft===fL?.03*hold:.03*hold)],Math.max(.55,k*.026),shoe)};
+    add(.2,leg(hL,kL,fL,pt2));add(-.02+pel[2]*.0,leg(hR,kR,fR,pt));
+    add(-.03,()=>{const lo=turn([pel[0],pel[1]+.062,pel[2]],.05,hipT),up=turn([neck[0]-.015,neck[1]-.07,neck[2]],.085,shT);for(let i=0;i<=6;i++){const t=i/6;ln(L3(lo[0],lo[1],t),L3(up[0],up[1],t),T*1.25,t<.28&&!post||post&&t>.75?sh2:sh,T*1.45)}
+      if(look.pattern&&k>30)for(let i=1;i<4;i++){const a=L3(lo[0],up[0],i/4),c=L3(lo[1],up[1],i/4);ln(a,c,.5,cap)}
+      const w=turn([pel[0],pel[1]+.012,pel[2]],.07,hipT);ln(w[0],w[1],Math.max(1,T*.8),pt);const z=turn([pel[0]+.004,pel[1]+.034,pel[2]],.072,hipT);ln(z[0],z[1],Math.max(.6,T*.5),'#2a2320')});
+    const hr=k*.072;add(neck[2]-(post?.1*hold:0)-.035,()=>{const u=P(head),yaw=putt?0:sm(clamp((f-.3)/.6,0,1)),fx=(1-yaw)*k;ln([neck[0],neck[1]-.01,neck[2]],[head[0]-.01,head[1]-.04,head[2]],T*.75,sk2);const hx=u[0],hy=u[1];
+      if(look.hair!=='bald'){const big=look.hair==='curly'?1.3:1.04;px.ell(hx-.02*fx,hy,hr*big,hr*1.06*(big>1.1?1.1:1),look.hairCol);if(look.hair==='long')px.line(hx-.045*fx,hy,hx-.06*fx,hy+.13*k,k*.045,look.hairCol);if(look.hair==='pony')px.line(hx-.06*fx,hy,hx-.1*fx,hy+.12*k,k*.024,look.hairCol)}else px.ell(hx,hy,hr,hr,skin);
+      if(yaw<.75){px.ell(hx+.014*fx,hy+.012*k,hr*(.92-.35*yaw),hr*.95,skin);if(look.beard)px.ell(hx+.032*fx,hy+.05*k,hr*.55,hr*.4,look.hairCol)}
+      if(look.hat!=='none'){px.rect(hx-.072*k,hy-.088*k,k*.145,k*.07,cap);if(look.hat==='bucket')px.rect(hx-.1*k,hy-.032*k,k*.2,Math.max(1,k*.032),cp2);else{const dir=look.hat==='back'?-1:1;if(fx*.12>1)px.line(hx+.04*fx*dir,hy-.028*k,hx+.12*fx*dir,hy-.02*k,Math.max(.5,k*.015),cp2);if(yaw>.5)px.rect(hx-.072*k,hy-.03*k,k*.145,Math.max(1,k*.018),cp2)}}
+      else if(look.hair!=='bald')px.rect(hx-.07*k,hy-.075*k,k*.125,k*.045,look.hairCol)});
+    const arm=(s,c,out)=>()=>{const el=elbow(s,hn,out),m=L3(s,el,.75);ln(el,hn,T*.62,skin);ln(m,el,T*.66,skin);ln(s,m,T*.95,c,T*.8)};
+    const az=v=>lerp(v[2],hn[2],.35);add(putt||!post&&b<.5?.05:az(sL),arm(sL,sh2,post?.5:.1));add(Math.min(az(sR),post&&f>.35?.3:-.04),arm(sR,sh,post?.1:-.35));
+    const cz=!putt&&!post&&armT>12&&armT<92?-.6:!putt&&armT>=92?.12:!putt&&armT<-75?.12:-.05;
+    const club=()=>{const u=P(hn),v=P(tip);px.line(u[0],u[1],v[0],v[1],.5,'#dfe6ea');const w=hyp(v[0]-u[0],v[1]-u[1])||1,ux=(v[0]-u[0])/w,uy=(v[1]-u[1])/w,hz=k*(o.wood?.05:.036);px.line(v[0],v[1],v[0]+(putt||b<.2&&!post?hz:-uy*hz),v[1]+(putt||b<.2&&!post?0:ux*hz),Math.max(.6,k*(o.wood?.036:.02)),o.wood?'#2b2f3a':'#c3ccd4')};
+    add(!putt&&post&&f>.45?-.3:cz,club);add((!putt&&post&&f>.35?.1:-.07),()=>dot(hn,T*.8,look.glove||'#ffffff'));
+    D.sort((a,c)=>c[0]-a[0]);for(const x of D)x[1]();return P(tip)},
+  canvas(H,look,o={}){if(!o.idle){const p=new Px(Math.ceil(H*2.5),Math.ceil(H*2.1));this.swing(p,H*1.15,H*1.9,H,look,o);p.outline();return p.canvas()}const p=new Px(Math.ceil(H*1.7),Math.ceil(H*1.5));this.draw(p,H*.8,H*1.46,H,look,o);p.outline();return p.canvas()}
 };
 
 // ---------- Portraits ----------
