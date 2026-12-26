@@ -1,5 +1,6 @@
 // Shot engine: aiming, 3-tap swing, putting, ball flight, cameras, playback
 'use strict';
+const M_UP=1.75, M_BACK=1.35, M_PUTT=1.8; // meter timing in seconds: rise, fall-back, putt load
 const PUTT_A=.95, SLOPE_G=7, YD_FT=3;
 const Golf={
  on:false,st:'idle',scale:1,opt:{speed:1},
@@ -78,11 +79,11 @@ const Golf={
  zone(){const sk=this.club.kind==='wedge'||this.lie===M.SAND?this.eff.sho:this.eff.acc;let z=(.037+.00042*sk)*LIE[this.lie].z*(1-.34*this.press*(1-this.eff.com/135))*this.mods.zone*(1+(this.club.kind==='wedge'?(this.gear.wedges||0):this.club.kind==='iron'?(this.gear.irons||0):(this.gear.driver||0)*.7)*.035);if(this.pw>1.0)z*=.74;return clamp(z,.017,.095)},
  spd(){return(this.o.spd||1)*this.mods.spd*this.opt.speed},
  mpos(ms){ // meter position at time (ms)
-  const s=this.spd();if(this.st==='power'){const u=(ms-this.t0)/1000*s,Tu=1.12,top=1.1;if(u<Tu){return top*(1-Math.pow(1-u/Tu,1.18))}const q=(u-Tu)/.95;return top*(1-Math.pow(q,1.12))}
-  if(this.st==='acc'){const u=Math.max(0,(ms-this.t1)/1000-.05)*s,Td=.52+.26*this.pw;const q=u/Td;return q<=1?this.pw*(1-Math.pow(q,1.12)):-this.pw*1.12*(q-1)}return 0},
+  const s=this.spd();if(this.st==='power'){const u=(ms-this.t0)/1000*s,Tu=M_UP,top=1.1;if(u<Tu){return top*(1-Math.pow(1-u/Tu,1.18))}const q=(u-Tu)/M_BACK;return top*(1-Math.pow(q,1.12))}
+  if(this.st==='acc'){const u=Math.max(0,(ms-this.t1)/1000-.1)*s,Td=.86+.44*this.pw;const q=u/Td;return q<=1?this.pw*(1-Math.pow(q,1.12)):-this.pw*1.12*(q-1)}return 0},
  press0(ms){ // main button / tap
   if(this.st==='aim'){this.st='power';this.t0=ms;this.pw=0;this.camTo=this.swingCam();this.camK=7;Snd.start();Snd.bed(.012);UI.hud(this);return}
-  if(this.st==='power'){const p=this.mpos(ms);if(ms-this.t0<140)return;if(p<.04){this.cancel();return}this.pw=clamp(p,.04,1.1);this.rising=(ms-this.t0)/1000*this.spd()<1.12;this.st='acc';this.t1=ms;this.golf.top=Math.max(.06,this.golf.b);Snd.lock(this.pw);this.flash=6;UI.hud(this);return}
+  if(this.st==='power'){const p=this.mpos(ms);if(ms-this.t0<140)return;if(p<.04){this.cancel();return}this.pw=clamp(p,.04,1.1);this.st='acc';this.t1=ms;this.golf.top=Math.max(.06,this.golf.b);Snd.lock(this.pw);this.flash=6;UI.hud(this);return}
   if(this.st==='acc'){const e=this.mpos(ms);if(ms-this.t1<130)return;this.strike(e);return}
   if(this.st==='fly'){this.ff=true}},
  cancel(){this.st='aim';this.golf.down=0;this.golf.b=0;this.recam();this.hint='SWING RESET';this.hintT=1.4;UI.hud(this)},
@@ -96,7 +97,7 @@ const Golf={
  wobble(){const A=this.mods.wob;return A?A*(Math.sin(this.t*2.3)+.5*Math.sin(this.t*3.7+1)):0},
  // ----- putting -----
  sway(){const A=(.0022+.010*this.press*(1-this.eff.com/140)+.004*(1-this.eff.put/110))*this.mods.sway;return A*Math.sin(this.t*4.1)+this.wobble()*.5},
- ppos(ms){const u=(ms-this.t0)/1000*this.spd()/1.25;const q=u%2;return q<1?q:2-q},
+ ppos(ms){const u=(ms-this.t0)/1000*this.spd()/M_PUTT;const q=u%2;return q<1?q:2-q},
  hold(ms){if(this.st!=='paim')return;this.st='pstroke';this.t0=ms;Snd.start();UI.hud(this)},
  release(ms){if(this.st!=='pstroke')return;if(ms-this.t0<170){this.st='paim';this.hint='HOLD, THEN LET GO';this.hintT=1.6;UI.hud(this);return}
   const p=this.ppos(ms),sk=1-this.eff.put/118;let D=Math.max(.3,p*this.pmax*(1+gauss(0,.045*sk+this.mods.dist*.8)));const dir=this.dir+this.sway()+gauss(0,.0055*sk);this.pw=p;this.res=this.simPutt(this.ball.x,this.ball.y,dir,D,true);this.puttD=D;
@@ -121,7 +122,7 @@ const Golf={
   if(this.press>.45&&/^(aim|paim|power|acc|pstroke)$/.test(this.st)){this.hb=(this.hb||0)-dt;if(this.hb<=0){this.hb=1.15-.4*this.press;Snd.heart()}}
   if(this.t%7<dt&&this.st==='aim')Snd.bird();
   if(this.st==='intro'){this.introT=Math.min(1,this.introT+dt/(this.putt?1.4:2.6));const k=this.introT,e=k*k*(3-2*k),A=this.camFrom,B=this.camTo;for(const q of['x','y','z','yaw','p'])c[q]=lerp(A[q],B[q],e);return}
-  if(this.st==='power'){const u=(now-this.t0)/1000*this.spd(),p=this.mpos(now);if(p<=0&&u>1.12){this.cancel();return}const bk=clamp(p/1.02,0,1);this.golf.b=bk;const seg=Math.floor(p*10);if(seg!==this.seg&&u<1.12){this.seg=seg;Snd.tick(p)}}
+  if(this.st==='power'){const u=(now-this.t0)/1000*this.spd(),p=this.mpos(now);if(p<=0&&u>M_UP){this.cancel();return}const bk=clamp(p/1.02,0,1);this.golf.b=bk;const seg=Math.floor(p*10);if(seg!==this.seg&&u<M_UP){this.seg=seg;Snd.tick(p)}}
   if(this.st==='acc'){const p=this.mpos(now);this.golf.down=1;this.golf.b=this.golf.top*clamp(p/Math.max(.05,this.pw),0,1);if(p<-.23){this.strike(-.23);return}}
   if(this.st==='pstroke')this.golf.b=this.ppos(now);
   if(this.st==='hit'){this.st='fly';this.pi=0;this.evi=0;this.flyT=0;if(!this.putt)Snd.bed(.05+.05*this.press)}

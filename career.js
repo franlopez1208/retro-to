@@ -33,7 +33,7 @@ const Career={
  rep(d){this.S.rep=clamp(this.S.rep+d,0,100)},en(d){this.S.en=clamp(this.S.en+d,0,100)},fol(d){this.S.fol=Math.max(20,Math.round(this.S.fol+d))},pay(d){this.S.money+=Math.round(d);if(d<0)this.S.st.spent-=d},
  ptier(){return this.S.tour},
  // ---- weekly actions ----
- train(k){const S=this.S;if(S.ap<1||S.en<8)return null;const c=COACH[S.coach],v=S.sk[k];let g=(1.5+S.coach*.45)*(1-v/106)*2.1*rnd(.8,1.2);if(v>=c.cap)g*=.22;if(S.age>36&&k==='pow')g*=.6;S.ap--;this.en(-7);S.sk[k]=+Math.min(99,v+g).toFixed(1);return S.sk[k]-v},
+ train(k,mult=1){const S=this.S;if(S.ap<1||S.en<8)return null;const c=COACH[S.coach],v=S.sk[k];let g=(1.5+S.coach*.45)*(1-v/106)*2.1*rnd(.8,1.2)*mult;if(v>=c.cap)g*=.22;if(S.age>36&&k==='pow')g*=.6;S.ap--;this.en(-7);S.sk[k]=+Math.min(99,v+g).toFixed(1);return S.sk[k]-v},
  rest(){const S=this.S;if(S.ap<1)return 0;S.ap--;const b=S.en;this.en(20+S.home*2);return S.en-b},
  schedule(){return this.T().sched.map((e,i)=>{const o=e[1].split('|');return{nm:e[0],ck:o[(this.S.season+i)%o.length],maj:e[2]?1:0,i}})},
  next(){return this.schedule()[this.S.week]},

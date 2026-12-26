@@ -12,7 +12,7 @@ const App={w:0,h:0,rot:false,set:{sound:true,music:true,speed:1},
   for(const e of['pointerdown','pointerup','touchend'])document.addEventListener(e,()=>Snd.init(),{passive:true});
   document.addEventListener('gesturestart',e=>e.preventDefault());document.addEventListener('dblclick',e=>e.preventDefault());document.addEventListener('contextmenu',e=>e.preventDefault());
   addEventListener('pagehide',()=>this.save());document.addEventListener('visibilitychange',()=>{if(document.hidden)this.save();else this.last=0});
-  if('serviceWorker'in navigator&&location.protocol.startsWith('http'))navigator.serviceWorker.register('./sw.js').catch(()=>{});
+  if('serviceWorker'in navigator&&location.protocol.startsWith('http')){const had=!!navigator.serviceWorker.controller;navigator.serviceWorker.addEventListener('controllerchange',()=>{if(had&&UI.attract&&!Golf.on)location.reload();else if(had)UI.toast('Update ready. It loads next time you open the game.',3200)});navigator.serviceWorker.register('./sw.js').catch(()=>{})}
   if(navigator.storage&&navigator.storage.persist)navigator.storage.persist().catch(()=>{});
   UI.title();this.last=0;requestAnimationFrame(t=>this.frame(t))},
  frame(t){requestAnimationFrame(t=>this.frame(t));const now=performance.now();let dt=this.last?(now-this.last)/1000:.016;this.last=now;dt=Math.min(dt,.05)*Golf.scale;

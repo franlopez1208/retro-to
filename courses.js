@@ -95,9 +95,9 @@ const COURSES={
 const TOURS=[
  {id:0,nm:'Backroads Mini-Tour',short:'MINI',avg:33,sd:5,wind:7,spd:1,slope:.75,purse:24000,fee:250,promo:12,
   sched:[['Gas Station Open','mesa'],['Pinecone Pro-Am','pine'],['Wannabogey Classic','bogey'],['Bucket Ball Invitational','mesa'],['Backroads Championship','pine']]},
- {id:1,nm:'Next Up Tour',short:'NEXT UP',avg:54,sd:6,wind:10,spd:1.08,slope:.95,purse:260000,fee:1200,promo:12,
+ {id:1,nm:'Next Up Tour',short:'NEXT UP',avg:54,sd:6,wind:10,spd:1.05,slope:.95,purse:260000,fee:1200,promo:12,
   sched:[['Blackridge Survivor','black'],['Harbor Lamp Shootout','harbor'],['Ferry Masters','bogey'],['Rivera Movie Night Open','rivera'],['Cactus Qualifier','cactus'],['Next Up Tour Finals','black']]},
- {id:2,nm:'Premier Pro Tour',short:'PRO',avg:76,sd:6,wind:12,spd:1.16,slope:1.12,purse:3200000,fee:9000,keep:42,
+ {id:2,nm:'Premier Pro Tour',short:'PRO',avg:76,sd:6,wind:12,spd:1.1,slope:1.12,purse:3200000,fee:9000,keep:42,
   sched:[['Kapalani Sunrise Open','kapa'],['Cactus Stadium Bash','cactus'],['Rivera Canyon Classic','rivera'],['Gator Marsh Showdown','gator'],['THE GREEN BLAZER','azalea',1],['Harbor Lamp Heritage','harbor'],['THE GRAND CHAMPIONSHIP','whistle',1],['Cypress Bluff Invitational','cypress'],['THE NATIONAL OPEN','cobble|oakmoor',1],['THE OLD OPEN','andros|dunmoor',1],['Blackridge Playoff','black'],['Tour Finale','gator']]},
 ];
 const MAJORS=['THE GREEN BLAZER','THE GRAND CHAMPIONSHIP','THE NATIONAL OPEN','THE OLD OPEN'];
